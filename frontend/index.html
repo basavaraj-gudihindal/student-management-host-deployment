@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px #ddd;
+        }
+
+        h1 { text-align: center; color: #243b55; }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 12px 18px;
+            background: #2463eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover { background: #1749b5; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th { background: #edf2f7; }
+
+        .delete {
+            background: #dc3545;
+        }
+
+        #message {
+            margin: 12px 0;
+            color: #243b55;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Student Management System</h1>
+
+    <h3>Add Student</h3>
+
+    <form id="studentForm">
+        <input id="name" type="text" placeholder="Student Name" required>
+        <input id="email" type="email" placeholder="Email Address" required>
+        <input id="course" type="text" placeholder="Course" required>
+        <button type="submit">Add Student</button>
+    </form>
+
+    <p id="message"></p>
+
+    <h3>Student Records</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Course</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="studentTable"></tbody>
+    </table>
+</div>
+
+<script>
+const API = "/api";
+
+async function loadStudents() {
+    const message = document.getElementById("message");
+
+    try {
+        const response = await fetch(`${API}/students`);
+
+        if (!response.ok) {
+            throw new Error("Unable to load students");
+        }
+
+        const students = await response.json();
+        const table = document.getElementById("studentTable");
+
+        table.innerHTML = "";
+
+        students.forEach(student => {
+            const row = document.createElement("tr");
+
+            [student.id, student.name, student.email, student.course]
+                .forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+            const actionCell = document.createElement("td");
+            const deleteButton = document.createElement("button");
+
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete";
+            deleteButton.onclick = () => deleteStudent(student.id);
+
+            actionCell.appendChild(deleteButton);
+            row.appendChild(actionCell);
+            table.appendChild(row);
+        });
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+document.getElementById("studentForm").addEventListener("submit",
+    async function(event) {
+        event.preventDefault();
+
+        const student = {
+            name: document.getElementById("name").value,
+            email: document.getElementById("email").value,
+            course: document.getElementById("course").value
+        };
+
+        try {
+            const response = await fetch(`${API}/students`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(student)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) throw new Error(result.error);
+
+            document.getElementById("studentForm").reset();
+            document.getElementById("message").textContent =
+                "Student added successfully!";
+
+            loadStudents();
+        } catch (error) {
+            document.getElementById("message").textContent = error.message;
+        }
+    }
+);
+
+async function deleteStudent(id) {
+    try {
+        const response = await fetch(`${API}/students/${id}`, {
+            method: "DELETE"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) throw new Error(result.error);
+
+        document.getElementById("message").textContent =
+            "Student deleted successfully!";
+
+        loadStudents();
+    } catch (error) {
+        document.getElementById("message").textContent = error.message;
+    }
+}
+
+loadStudents();
+</script>
+</body>
+</html>
