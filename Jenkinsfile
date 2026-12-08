@@ -4,7 +4,7 @@ pipeline {
 
     environment {
         APP_SERVER = 'root@192.168.226.109'
-        APP_PATH = '/var/www/demoapp'
+        APP_PATH = '/var/www/studentapp'
         SSH_KEY = '/var/lib/jenkins/.ssh/id_rsa'
     }
 
@@ -22,6 +22,7 @@ pipeline {
                     test -f backend/app.py
                     test -f backend/requirements.txt
                     test -f frontend/index.html
+                    test -f db/init.sql
                     test -f deploy/demoapp.service
                     test -f deploy/nginx-demoapp.conf
                 '''
@@ -34,7 +35,7 @@ pipeline {
                     set -e
 
                     tar czf /tmp/student-app.tar.gz \
-                        frontend backend deploy
+                        frontend backend db deploy
 
                     scp -i "$SSH_KEY" \
                         -o StrictHostKeyChecking=no \
@@ -48,12 +49,12 @@ pipeline {
                          tar xzf /tmp/student-app.tar.gz -C '$APP_PATH' &&
                          python3 -m venv '$APP_PATH/venv' &&
                          '$APP_PATH/venv/bin/pip' install -r '$APP_PATH/backend/requirements.txt' &&
-                         install -m 644 '$APP_PATH/deploy/demoapp.service' /etc/systemd/system/demoapp.service &&
-                         install -m 644 '$APP_PATH/deploy/nginx-demoapp.conf' /etc/nginx/conf.d/demoapp.conf &&
+                         install -m 644 '$APP_PATH/deploy/demoapp.service' /etc/systemd/system/studentapp.service &&
+                         install -m 644 '$APP_PATH/deploy/nginx-demoapp.conf' /etc/nginx/conf.d/studentapp.conf &&
                          systemctl daemon-reload &&
                          nginx -t &&
-                         systemctl enable demoapp &&
-                         systemctl restart demoapp &&
+                         systemctl enable studentapp &&
+                         systemctl restart studentapp &&
                          systemctl reload nginx"
                 '''
             }

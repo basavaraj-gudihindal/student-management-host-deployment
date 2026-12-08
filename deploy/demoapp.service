@@ -1,0 +1,17 @@
+
+[Unit]
+Description=Student Management Flask Backend
+After=network.target mariadb.service
+Requires=mariadb.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/var/www/studentapp/backend
+EnvironmentFile=/etc/demoapp.env
+ExecStart=/var/www/studentapp/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:5000 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
